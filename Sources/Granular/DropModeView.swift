@@ -1403,7 +1403,7 @@ private struct FilmGate: View {
                 .font(.system(size: 22, weight: .light))
                 .foregroundStyle(isTargeted ? FilmBackPalette.counter : Color(hex: 0xFFECDC, opacity: 0.85))
                 .contentTransition(.symbolEffect(.replace))
-            Text(isTargeted ? "Release to process" : "Drop images to process")
+            Text(isTargeted ? "Let go to process" : "Drop images to process")
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.white)
             Button("Choose Images…", action: onChoose)

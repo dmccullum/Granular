@@ -33,7 +33,7 @@ Granular processes JPEG, HEIC, PNG, TIFF, WebP, and AVIF images. The rendering o
 | \\ | Switch between the original and the processed image |
 | Space (held) | Show the original while the canvas has focus |
 | ⌘C | Copy the processed image while the canvas has focus |
-| ⌘+ or ⌘= / ⌘- | Zoom in / out |
+| ⌘= / ⌘- | Zoom in / out |
 | ⌘0 / ⌘9 | Actual Size / Zoom to Fit |
 | ⌘Z / ⇧⌘Z | Undo / Redo |
 | ⇧⌘C / ⇧⌘V | Copy / Paste Settings |
