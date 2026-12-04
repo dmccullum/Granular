@@ -6,5 +6,11 @@
     <true/>
     <key>com.apple.security.files.user-selected.read-write</key>
     <true/>
+    <!-- Sparkle's installer launcher and status services (SUEnableInstallerLauncherService). -->
+    <key>com.apple.security.temporary-exception.mach-lookup.global-name</key>
+    <array>
+        <string>com.danielmccullum.Granular-spks</string>
+        <string>com.danielmccullum.Granular-spki</string>
+    </array>
 </dict>
 </plist>

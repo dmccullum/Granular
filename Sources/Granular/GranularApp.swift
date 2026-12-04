@@ -1,5 +1,6 @@
 import AppKit
 import DMKit
+import DMUpdates
 import GranularCore
 import SwiftUI
 
@@ -144,6 +145,7 @@ struct GranularDesktopApp: App {
         .commands {
             // App › About opens the AboutScene below, which doesn't add the item itself.
             AboutCommands()
+            UpdateCommands()
             MainWindowCommands()
             ViewerCommands(model: model)
             // View ▸ Show/Hide Sidebar (⌃⌘S) for the Recipe Library's list.

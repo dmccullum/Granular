@@ -23,7 +23,7 @@
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.5.0</string>
+    <string>1.5.1</string>
     <key>CFBundleVersion</key>
     <string>26</string>
     <key>NSHumanReadableCopyright</key>
@@ -121,5 +121,21 @@
             </array>
         </dict>
     </array>
+    <key>SUFeedURL</key>
+    <string>https://apps.danielm.cc/granular/appcast.xml</string>
+    <key>SUPublicEDKey</key>
+    <string>mDS+2N2Uy9im/721sIJ8aPTsTdQ5QmMxefi8pzZjaT4=</string>
+    <key>SUEnableAutomaticChecks</key>
+    <true/>
+    <key>SUScheduledCheckInterval</key>
+    <integer>86400</integer>
+    <key>SUAllowsAutomaticUpdates</key>
+    <true/>
+    <key>SUAutomaticallyUpdate</key>
+    <false/>
+    <key>SUEnableInstallerLauncherService</key>
+    <true/>
+    <key>SUEnableDownloaderService</key>
+    <true/>
 </dict>
 </plist>

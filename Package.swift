@@ -14,7 +14,7 @@ let package = Package(
     ],
     dependencies: [
         // The family's shared Mac components.
-        .package(url: "https://github.com/dmccullum/DMKit.git", from: "1.0.0")
+        .package(url: "https://github.com/dmccullum/DMKit.git", from: "1.1.0")
     ],
     targets: [
         .target(
@@ -36,7 +36,8 @@ let package = Package(
             name: "Granular",
             dependencies: [
                 "GranularCore",
-                .product(name: "DMKit", package: "DMKit", condition: .when(platforms: [.macOS]))
+                .product(name: "DMKit", package: "DMKit", condition: .when(platforms: [.macOS])),
+                .product(name: "DMUpdates", package: "DMKit", condition: .when(platforms: [.macOS]))
             ],
             path: "Sources/Granular",
             swiftSettings: [

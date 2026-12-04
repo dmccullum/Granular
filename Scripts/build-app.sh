@@ -145,6 +145,9 @@ for item in ${(On)NESTED}; do
     fi
 done
 
+# Sparkle goes in after the loop above, which would re-sign its XPC services without their entitlements.
+"$ROOT/../DMKit/tools/embed-sparkle.sh" "$APP" "$ROOT/.build/release" "$SIGN_IDENTITY"
+
 codesign "${SIGN_FLAGS[@]}" \
     --entitlements "$ROOT/Resources/Granular.entitlements" \
     "$APP"
