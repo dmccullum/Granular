@@ -66,11 +66,11 @@ print -l -- $files | sort > "$WORK/new"
 
 print -r -- "Uploading ${#files} files to $BUCKET/$SLUG/"
 # Upload in parallel; xargs gets file, content type and cache control as three NUL-separated arguments.
-export BUCKET SLUG
+export BUCKET SLUG WRANGLER_CMD="${wrangler[*]}"
 for f in $files; do
     print -rN -- "$f" "$(content_type "$f")" "$(cache_control "$f")"
 done | xargs -0 -n 3 -P 8 sh -c '
-    out=$('"${(j: :)${(q)wrangler}}"' r2 object put "$BUCKET/$SLUG/$1" --remote --file "$1" \
+    out=$($WRANGLER_CMD r2 object put "$BUCKET/$SLUG/$1" --remote --file "$1" \
         --content-type "$2" --cache-control "$3" 2>&1) \
         || { printf "%s\nUpload failed: %s\n" "$out" "$1" >&2; exit 255; }
     echo "  $1"' _
