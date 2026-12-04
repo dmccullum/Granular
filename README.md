@@ -75,6 +75,26 @@ The three cinema stocks are baked from the MIT-licensed [spectral_film_lut](http
 
 Film-stock and manufacturer names are descriptive only. Granular is not endorsed by or affiliated with their trademark owners.
 
+## Releasing
+
+Mac releases are Developer ID–signed, notarized DMGs that update through Sparkle 2 from `https://apps.danielm.cc/granular/appcast.xml`.
+
+The releasing Mac needs:
+
+- the Developer ID Application certificate for team 6RTKH54L72 (`release.sh` signs with it; set `SIGN_IDENTITY` to use another)
+- a `notarytool` keychain profile named `notary`
+- the Sparkle EdDSA private key in the login keychain, matching the app's `SUPublicEDKey`
+- `wrangler` signed in to the Cloudflare account that owns the `danielm-apps` R2 bucket
+- DMKit checked out next to this repo
+
+To release:
+
+1. Raise the version: `CFBundleShortVersionString` in `Resources/Info.plist`, as X.Y.Z.
+2. Add a `## X.Y.Z` section to the top of [RELEASE_NOTES.md](RELEASE_NOTES.md). It becomes the notes in the update window.
+3. Commit, then run `scripts/release.sh` from a clean working tree.
+
+`release.sh` raises the build number by 1 and commits it, then builds `Granular.app` with `scripts/build-app.sh` and signs it with Developer ID and the hardened runtime into `dist/`. It hands the app to `../DMKit/tools/release-app.sh`, which notarizes and staples `dist/Granular-X.Y.Z.dmg`, signs it for Sparkle, adds an appcast item with the release notes, and uploads the DMG (also as `granular/latest.dmg`) and the appcast. Last, `release.sh` tags the build commit `vX.Y.Z`. It never pushes. `PUBLISH=0 scripts/release.sh` builds and notarizes without uploading.
+
 ## License
 
 Copyright (c) 2026 Daniel McCullum.
