@@ -125,10 +125,27 @@ iconutil --convert icns --output "$CONTENTS/Resources/AppIcon.icns" "$ICONSET"
 # forks that codesign rejects. Clean the assembled bundle before signing it.
 /usr/bin/xattr -cr "$APP"
 
-codesign \
-    --force \
-    --deep \
-    --sign - \
+# SIGN_IDENTITY defaults to ad hoc ("-") for local builds. scripts/release.sh
+# sets it to the Developer ID identity, which adds the hardened runtime and a
+# secure timestamp. Nested code (frameworks, dylibs, helpers, XPC services) is
+# signed first, deepest paths first, then the app itself; never --deep.
+SIGN_IDENTITY="${SIGN_IDENTITY:--}"
+SIGN_FLAGS=(--force --sign "$SIGN_IDENTITY")
+if [[ "$SIGN_IDENTITY" != "-" ]]; then
+    SIGN_FLAGS+=(--options runtime --timestamp)
+fi
+
+NESTED=(
+    "$CONTENTS"/{Frameworks,PlugIns,XPCServices,Helpers,Library/LoginItems}/**/*(.N)
+    "$CONTENTS"/{Frameworks,PlugIns,XPCServices,Helpers,Library/LoginItems}/**/*.(framework|appex|xpc|app)(/N)
+)
+for item in ${(On)NESTED}; do
+    if [[ -d "$item" ]] || file -b "$item" | grep -q 'Mach-O'; then
+        codesign "${SIGN_FLAGS[@]}" "$item"
+    fi
+done
+
+codesign "${SIGN_FLAGS[@]}" \
     --entitlements "$ROOT/Resources/Granular.entitlements" \
     "$APP"
 
