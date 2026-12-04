@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "vinext dev",
     "build": "vinext build",
-    "build:pages": "GITHUB_PAGES=true NEXT_PUBLIC_BASE_PATH=/Granular vinext build && node scripts/prepare-pages.mjs",
+    "build:site": "NEXT_PUBLIC_BASE_PATH=/granular vinext build && node scripts/prepare-site.mjs /granular",
     "start": "vinext start",
     "test": "npm run build && node --test tests/rendered-html.test.mjs",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next"

@@ -1,13 +1,13 @@
 import type { NextConfig } from "next";
 
-const isGitHubPages = process.env.GITHUB_PAGES === "true";
+// `pnpm build:site` exports static files for https://apps.danielm.cc/granular/ (see ../scripts/deploy-site.sh).
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH;
 
 const nextConfig: NextConfig = {
-  // GitHub Pages serves the project from /Granular and only supports static files.
-  ...(isGitHubPages
+  ...(basePath
     ? {
         output: "export",
-        assetPrefix: "/Granular",
+        assetPrefix: basePath,
         trailingSlash: true,
       }
     : {}),

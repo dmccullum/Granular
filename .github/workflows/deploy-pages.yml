@@ -1,10 +1,12 @@
-name: Deploy website to GitHub Pages
+name: Redirect GitHub Pages to apps.danielm.cc
+
+# The site moved to https://apps.danielm.cc/granular/ (deployed by scripts/deploy-site.sh).
+# This publishes only a redirect page so old dmccullum.github.io/Granular/ links keep working.
 
 on:
   push:
     branches: [main]
     paths:
-      - "Website/**"
       - ".github/workflows/deploy-pages.yml"
   workflow_dispatch:
 
@@ -21,26 +23,32 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out the site
-        uses: actions/checkout@v7
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v6
-        with:
-          version: 10
-      - name: Set up Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-          cache-dependency-path: Website/pnpm-lock.yaml
-      - name: Install website dependencies
-        run: pnpm --dir Website install --frozen-lockfile
-      - name: Build the static site
-        run: pnpm --dir Website build:pages
+      - name: Write the redirect pages
+        run: |
+          mkdir -p redirect
+          cat > redirect/index.html <<'HTML'
+          <!doctype html>
+          <html lang="en">
+          <head>
+            <meta charset="utf-8">
+            <title>Granular has moved</title>
+            <link rel="canonical" href="https://apps.danielm.cc/granular/">
+            <meta http-equiv="refresh" content="0; url=https://apps.danielm.cc/granular/">
+            <meta name="robots" content="noindex">
+            <script>location.replace("https://apps.danielm.cc/granular/" + location.search + location.hash);</script>
+          </head>
+          <body>
+            <p>Granular has moved to <a href="https://apps.danielm.cc/granular/">apps.danielm.cc/granular</a>.</p>
+          </body>
+          </html>
+          HTML
+          # Any other old path, e.g. /Granular/share-card.png, goes to the same path at the new address.
+          sed 's#location.replace("https://apps.danielm.cc/granular/" + #location.replace("https://apps.danielm.cc/granular/" + location.pathname.split("/").slice(2).join("/") + #' redirect/index.html > redirect/404.html
+          touch redirect/.nojekyll
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          path: Website/dist/client
+          path: redirect
 
   deploy:
     environment:
