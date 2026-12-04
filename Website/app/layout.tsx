@@ -4,12 +4,14 @@ import "./globals.css";
 const asset = (path: string) => `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}${path}`;
 
 // Share previews need absolute URLs; without one the image resolves against the build machine (http://localhost:3000).
-const siteUrl = "https://dmccullum.github.io/Granular";
+const siteUrl = "https://apps.danielm.cc/granular";
 
 export const metadata: Metadata = {
   title: "Granular — A film finish for still images",
   description: "A native Mac app for film tone, diffusion, halation, and light-responsive grain.",
+  alternates: { canonical: `${siteUrl}/` },
   openGraph: {
+    url: `${siteUrl}/`,
     title: "Granular — A film finish for still images",
     description: "A native Mac app for film tone, diffusion, halation, and light-responsive grain.",
     images: [{ url: `${siteUrl}/share-card.png?v=3`, width: 1200, height: 630, alt: "Granular: a film finish for still images, beside a 35mm film canister" }],

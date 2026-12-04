@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 
 const client = new URL("../dist/client/", import.meta.url);
-const liveSite = "https://dmccullum.github.io/Granular/";
+const liveSite = "https://apps.danielm.cc/granular/";
 
 async function render(pathname = "/") {
   const { default: handler } = await import(new URL("../dist/server/index.js", import.meta.url).href);
