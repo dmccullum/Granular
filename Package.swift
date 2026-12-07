@@ -10,7 +10,8 @@ let package = Package(
     ],
     products: [
         .library(name: "GranularCore", targets: ["GranularCore"]),
-        .executable(name: "Granular", targets: ["Granular"])
+        .executable(name: "Granular", targets: ["Granular"]),
+        .executable(name: "granular-cli", targets: ["GranularCLI"])
     ],
     dependencies: [
         // The family's shared Mac components.
@@ -45,6 +46,11 @@ let package = Package(
                 .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
                 .enableUpcomingFeature("InferIsolatedConformances")
             ]
+        ),
+        .executableTarget(
+            name: "GranularCLI",
+            dependencies: ["GranularCore"],
+            path: "Sources/GranularCLI"
         ),
         .testTarget(
             name: "GranularCoreTests",

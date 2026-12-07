@@ -69,6 +69,26 @@ open -R dist/Granular.app
 
 Detailed setup and troubleshooting instructions are in [BUILDING.md](BUILDING.md).
 
+## Command line
+
+`granular-cli` develops photos and movies with a recipe, without opening the app.
+
+```sh
+./Scripts/build-cli.sh
+granular-cli -r "Classic 35" -o ~/Desktop/Developed clip.mov photo.heic
+```
+
+`Scripts/build-cli.sh` builds it into `dist/cli` and links it as `~/.local/bin/granular-cli`.
+
+- Takes JPEG, HEIC, PNG, TIFF, WebP and AVIF photos, MOV, MP4 and M4V movies, and folders of them.
+- `-r` takes a built-in or saved recipe's name, or a `.granularrecipe` file. Without it, the recipe selected in Granular is used. `--list-recipes` prints them, with `*` on the selected one.
+- Movies keep their container, dimensions, frame timing, duration and audio. H.264 sources come out as H.264; others as HEVC. HDR footage is tone mapped to SDR Rec. 709. Grain changes every frame.
+- Decoding, rendering and encoding run on the GPU and the hardware media engines.
+- Other options: `-o` output folder, `-n` name template, `-f` photo format, `-q` quality, `--resize` long edge in pixels, `--keep-location`. `-h` lists them all.
+- Prints each output's path to standard output; progress and errors go to standard error. Control-C stops the file in progress and removes its partial output. Exits 1 if any file failed.
+
+To copy it elsewhere, take `Granular_GranularCore.bundle` along with `granular-cli`: the bundle holds the Metal kernels and color stocks.
+
 ## Credits and attribution
 
 The three cinema stocks are baked from the MIT-licensed [spectral_film_lut](https://github.com/JanLohse/spectral_film_lut) model; the rest are parametric looks fitted to the author's own reference renderings. See [THIRD_PARTY_NOTICES.txt](Resources/THIRD_PARTY_NOTICES.txt) for details.

@@ -133,7 +133,8 @@ public final class FilmRenderer: @unchecked Sendable {
         recipe: FilmRecipe,
         previewMaximumDimension: CGFloat? = nil,
         grainDimension: CGFloat? = nil,
-        fullSize: CGSize? = nil
+        fullSize: CGSize? = nil,
+        grainFrame: UInt64 = 0
     ) throws -> CIImage {
         var extent = source.extent.integral
         guard !extent.isEmpty else { throw FilmRendererError.renderFailed }
@@ -177,7 +178,8 @@ public final class FilmRenderer: @unchecked Sendable {
                     settings: recipe.grain,
                     extent: extent,
                     fullSize: fullSize,
-                    outputLongEdge: min(target, max(fullSize.width, fullSize.height))
+                    outputLongEdge: min(target, max(fullSize.width, fullSize.height)),
+                    frame: grainFrame
                 )
             }
             // A quick preview resolves everything else small, but grain is
@@ -191,7 +193,7 @@ public final class FilmRenderer: @unchecked Sendable {
                     extent = image.extent.integral
                 }
             }
-            image = try applyGrain(image, settings: recipe.grain, extent: extent)
+            image = try applyGrain(image, settings: recipe.grain, extent: extent, frame: grainFrame)
         }
 
         return image.cropped(to: extent)
@@ -577,7 +579,8 @@ public final class FilmRenderer: @unchecked Sendable {
     private func applyGrain(
         _ image: CIImage,
         settings: GrainSettings,
-        extent: CGRect
+        extent: CGRect,
+        frame: UInt64
     ) throws -> CIImage {
         // Treat the long edge as the 36 mm film dimension in either orientation.
         let particlePixels = max(
@@ -602,7 +605,7 @@ public final class FilmRenderer: @unchecked Sendable {
             Float(settings.chroma),
             Float(settings.shadowResponse),
             Float(settings.highlightResponse),
-            Self.mappedGrainSeed(settings.seed)
+            Self.mappedGrainSeed(settings.seed, frame: frame)
         ]
         guard let output = grainKernel.apply(extent: extent, arguments: arguments) else {
             throw FilmRendererError.renderFailed
@@ -618,7 +621,8 @@ public final class FilmRenderer: @unchecked Sendable {
         settings: GrainSettings,
         extent: CGRect,
         fullSize: CGSize,
-        outputLongEdge: CGFloat
+        outputLongEdge: CGFloat,
+        frame: UInt64
     ) throws -> CIImage {
         let fullExtent = CGRect(origin: .zero, size: CGSize(
             width: fullSize.width.rounded(), height: fullSize.height.rounded()
@@ -653,7 +657,7 @@ public final class FilmRenderer: @unchecked Sendable {
             Float(settings.chroma),
             Float(settings.shadowResponse),
             Float(settings.highlightResponse),
-            Self.mappedGrainSeed(settings.seed)
+            Self.mappedGrainSeed(settings.seed, frame: frame)
         ]
         guard let grained = grainKernel.apply(extent: fullExtent, arguments: arguments) else {
             throw FilmRendererError.renderFailed
@@ -690,11 +694,17 @@ public final class FilmRenderer: @unchecked Sendable {
         min(1, max(0, amount)) * 4.224
     }
 
-    static func mappedGrainSeed(_ seed: UInt32) -> Float {
+    /// Each video frame gets its own grain, as each frame of film has its own
+    /// crystals. Frame 0, every still photo, keeps the recipe's own pattern.
+    static func mappedGrainSeed(_ seed: UInt32, frame: UInt64 = 0) -> Float {
         // Core Image receives scalar kernel arguments as 32-bit floats.
         // Keeping the phase bounded prevents large UInt32 values from collapsing
         // nearby hash inputs into the same representable number on the GPU.
-        Float(seed % 1_000_003)
+        // The step is a prime coprime to the modulus, so a million frames in a
+        // row never repeat a phase, and consecutive phases land far apart.
+        let modulus: UInt64 = 1_000_003
+        let phase = (UInt64(seed) % modulus + (frame % modulus) * 104_729) % modulus
+        return Float(phase)
     }
 
     private func gaussianBlur(_ image: CIImage, radius: CGFloat, extent: CGRect) -> CIImage {
