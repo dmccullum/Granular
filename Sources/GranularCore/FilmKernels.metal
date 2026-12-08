@@ -787,3 +787,9 @@ float filmParticleNoise(float2 coordinate, float2 pixel, float particlePixels, f
     float value = filmHash(floor(dest.coord()), seed);
     return float4(value, value, value, 1.0);
 }
+
+// Channel order for host apps' pixel buffers. Values pass through untouched:
+// no alpha or color handling, which the caller does around them.
+[[stitchable]] float4 hostSwapRedBlue(coreimage::sample_t s) { return s.bgra; }
+[[stitchable]] float4 hostARGBToRGBA(coreimage::sample_t s) { return float4(s.g, s.b, s.a, s.r); }
+[[stitchable]] float4 hostRGBAToARGB(coreimage::sample_t s) { return float4(s.a, s.r, s.g, s.b); }

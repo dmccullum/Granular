@@ -39,22 +39,8 @@ func printError(_ message: String) {
 
 // MARK: Recipes
 
-/// Saved recipes from Granular's preferences: the sandboxed app's container
-/// first, then an unsandboxed development build's own domain.
 func savedRecipes() -> (recipes: [FilmRecipe], selectedID: String?) {
-    let domain = "com.danielmccullum.Granular"
-    let containerPlist = FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent("Library/Containers/\(domain)/Data/Library/Preferences/\(domain).plist")
-    var values: [String: Any] = [:]
-    if let data = try? Data(contentsOf: containerPlist),
-       let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] {
-        values = plist
-    } else if let defaults = UserDefaults(suiteName: domain) {
-        values = defaults.dictionaryRepresentation()
-    }
-    let recipes = (values[RecipeKey.saved] as? Data)
-        .flatMap { try? JSONDecoder().decode([FilmRecipe].self, from: $0) } ?? []
-    return (recipes, values[RecipeKey.selectedID] as? String)
+    GranularPreferences.savedRecipes()
 }
 
 func resolveRecipe(_ argument: String?) throws -> FilmRecipe {

@@ -86,8 +86,7 @@ public final class FilmRenderer: @unchecked Sendable {
         #else
         let name = "FilmKernels-iphoneos"
         #endif
-        guard let url = Bundle.main.url(forResource: name, withExtension: "metallib")
-                ?? Bundle.module.url(forResource: name, withExtension: "metallib"),
+        guard let url = GranularResources.url(forResource: name, withExtension: "metallib"),
               let data = try? Data(contentsOf: url) else {
             throw FilmRendererError.kernelLoadFailed("Metal library")
         }

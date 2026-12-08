@@ -11,7 +11,9 @@ let package = Package(
     products: [
         .library(name: "GranularCore", targets: ["GranularCore"]),
         .executable(name: "Granular", targets: ["Granular"]),
-        .executable(name: "granular-cli", targets: ["GranularCLI"])
+        .executable(name: "granular-cli", targets: ["GranularCLI"]),
+        // Linked into the Premiere Pro and After Effects effect by Scripts/build-adobe-effect.sh.
+        .library(name: "GranularEffectBridge", type: .static, targets: ["GranularEffectBridge"])
     ],
     dependencies: [
         // The family's shared Mac components.
@@ -51,6 +53,15 @@ let package = Package(
             name: "GranularCLI",
             dependencies: ["GranularCore"],
             path: "Sources/GranularCLI"
+        ),
+        .target(
+            name: "GranularEffectAPI",
+            path: "Sources/GranularEffectAPI"
+        ),
+        .target(
+            name: "GranularEffectBridge",
+            dependencies: ["GranularCore", "GranularEffectAPI"],
+            path: "Sources/GranularEffectBridge"
         ),
         .testTarget(
             name: "GranularCoreTests",

@@ -57,14 +57,6 @@ enum FilmStockLUTLoader {
     }
 
     private static func resourceURL(named name: String) -> URL? {
-        Bundle.main.url(
-            forResource: name,
-            withExtension: "cube",
-            subdirectory: "FilmStocks"
-        ) ?? Bundle.module.url(
-            forResource: name,
-            withExtension: "cube",
-            subdirectory: "FilmStocks"
-        )
+        GranularResources.url(forResource: name, withExtension: "cube", subdirectory: "FilmStocks")
     }
 }
