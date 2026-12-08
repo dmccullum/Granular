@@ -435,7 +435,7 @@ public final class VideoProcessor: @unchecked Sendable {
             image = image.transformed(by: CGAffineTransform(
                 translationX: -image.extent.origin.x, y: -image.extent.origin.y
             )).cropped(to: sourceExtent)
-            var rendered = try renderer.render(image, recipe: recipe, grainFrame: frameIndex(at: time))
+            var rendered = try renderer.render(image, recipe: recipe, grainFrame: frameIndex(at: time), realTime: true)
             if outputSize != sourceExtent.size {
                 rendered = rendered.samplingLinear().transformed(by: CGAffineTransform(
                     scaleX: outputSize.width / sourceExtent.width,

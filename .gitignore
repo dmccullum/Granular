@@ -4,3 +4,4 @@ dist/
 .pnpm-store/
 /Icon/
 __pycache__/
+ThirdParty/

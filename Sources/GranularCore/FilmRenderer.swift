@@ -134,7 +134,8 @@ public final class FilmRenderer: @unchecked Sendable {
         previewMaximumDimension: CGFloat? = nil,
         grainDimension: CGFloat? = nil,
         fullSize: CGSize? = nil,
-        grainFrame: UInt64 = 0
+        grainFrame: UInt64 = 0,
+        realTime: Bool = false
     ) throws -> CIImage {
         var extent = source.extent.integral
         guard !extent.isEmpty else { throw FilmRendererError.renderFailed }
@@ -151,7 +152,7 @@ public final class FilmRenderer: @unchecked Sendable {
             image = try applyDiffusion(image, settings: recipe.diffusion, extent: extent)
         }
         if recipe.halation.isEnabled, recipe.halation.amount != 0 {
-            image = try applyHalation(image, settings: recipe.halation, extent: extent)
+            image = try applyHalation(image, settings: recipe.halation, extent: extent, realTime: realTime)
         }
         if recipe.landscapeGlow.isEnabled, recipe.landscapeGlow.amount != 0 {
             image = try applyLandscapeGlow(image, settings: recipe.landscapeGlow, extent: extent,
@@ -458,7 +459,8 @@ public final class FilmRenderer: @unchecked Sendable {
     private func applyHalation(
         _ image: CIImage,
         settings: HalationSettings,
-        extent: CGRect
+        extent: CGRect,
+        realTime: Bool
     ) throws -> CIImage {
         var output = image
         for passAmount in Self.opticalPassAmounts(for: Self.mappedOpticalAmount(settings.amount)) {
@@ -466,7 +468,8 @@ public final class FilmRenderer: @unchecked Sendable {
                 output,
                 settings: settings,
                 amount: passAmount,
-                extent: extent
+                extent: extent,
+                realTime: realTime
             )
         }
         return output
@@ -476,7 +479,8 @@ public final class FilmRenderer: @unchecked Sendable {
         _ image: CIImage,
         settings: HalationSettings,
         amount: Double,
-        extent: CGRect
+        extent: CGRect,
+        realTime: Bool
     ) throws -> CIImage {
         let shortEdge = min(extent.width, extent.height)
         let spillRadius = max(0, min(1, settings.spillRadius))
@@ -487,12 +491,41 @@ public final class FilmRenderer: @unchecked Sendable {
         let middleRadius = baseRadius * (2.0 + tail)
         let farRadius = baseRadius * (4.0 + tail * 5.0)
 
-        let near = gaussianBlur(image, radius: baseRadius, extent: extent)
-        let middle = gaussianBlur(image, radius: middleRadius, extent: extent)
-        let far = gaussianBlur(image, radius: farRadius, extent: extent)
+        // For video, where a frame has a thirtieth of a second, each blur of
+        // a large frame is made on a grid shrunk by whole halvings and
+        // stretched back: a quarter or a sixteenth of the cost, differing from
+        // full-size blurs only by a few percent on the pixel at a hard edge.
+        // Photos, and frames up to about 1080p, blur at full size.
+        let gridFactor = { (radius: CGFloat) in realTime ? Self.halationGridFactor(radius: radius) : 1 }
+        let innerFactor = gridFactor(baseRadius)
+        // Grids are anchored at the frame's corner, so a frame placed at an
+        // odd offset halves the same pixels together as one at the origin.
+        let toOrigin = CGAffineTransform(translationX: -extent.minX, y: -extent.minY)
+        let fromOrigin = toOrigin.inverted()
+        let anchored = (image.transformed(by: toOrigin), extent.applying(toOrigin))
+        var grids: [CGFloat: (image: CIImage, extent: CGRect)] = [1: anchored]
+        func grid(_ factor: CGFloat) -> (image: CIImage, extent: CGRect) {
+            if let cached = grids[factor] { return cached }
+            let finer = grid(factor / 2)
+            let shrunk = finer.image.samplingLinear().transformed(by: CGAffineTransform(scaleX: 0.5, y: 0.5))
+            let shrunkExtent = finer.extent.applying(CGAffineTransform(scaleX: 0.5, y: 0.5)).integral
+            grids[factor] = (shrunk.cropped(to: shrunkExtent), shrunkExtent)
+            return grids[factor]!
+        }
+        func halo(_ radius: CGFloat, factor: CGFloat) -> CIImage {
+            let source = grid(factor)
+            let blurred = gaussianBlur(source.image, radius: radius / factor, extent: source.extent)
+            guard factor > 1 else { return blurred.transformed(by: fromOrigin) }
+            return blurred.clampedToExtent().samplingLinear()
+                .transformed(by: CGAffineTransform(scaleX: factor, y: factor).concatenating(fromOrigin))
+                .cropped(to: extent)
+        }
+        let near = halo(baseRadius, factor: innerFactor)
+        let middle = halo(middleRadius, factor: max(innerFactor, gridFactor(middleRadius)))
+        let far = halo(farRadius, factor: max(innerFactor, gridFactor(farRadius)))
         // A compact green record gives an amber inner halo and a red outer
         // tail. These are RGB approximations, not measured emulsion spectra.
-        let greenNear = gaussianBlur(image, radius: baseRadius * 0.55, extent: extent)
+        let greenNear = halo(baseRadius * 0.55, factor: innerFactor)
 
         let arguments: [Any] = [
             image,
@@ -549,6 +582,16 @@ public final class FilmRenderer: @unchecked Sendable {
             throw FilmRendererError.renderFailed
         }
         return output
+    }
+
+    /// How many times smaller the grid a halation blur of `radius` is made
+    /// on: 1, 2 or 4, keeping the blur at least 1.25 pixels wide there.
+    static func halationGridFactor(radius: CGFloat) -> CGFloat {
+        var factor: CGFloat = 1
+        while factor < 4, radius / (factor * 2) >= 1.25 {
+            factor *= 2
+        }
+        return factor
     }
 
     static func opticalPassAmounts(for amount: Double) -> [Double] {

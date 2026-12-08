@@ -225,3 +225,32 @@ private func halationPixels(_ image: CIImage, workingFormat: CIFormat = .RGBAf) 
         }
     }
 }
+
+/// Real-time halation is a speed-up, not a look: on a 4K frame with a hard
+/// edge and specular points, it lands within a few percent of full-size
+/// blurs on the edge pixel and far closer everywhere else.
+@Test func realTimeHalationMatchesFullSizeBlurs() throws {
+    let width = 3840, height = 2160
+    let extent = CGRect(x: 0, y: 0, width: width, height: height)
+    let edge = CIImage(color: CIColor(red: 1, green: 1, blue: 1)).cropped(to: CGRect(x: 1920, y: 0, width: 1920, height: 2160))
+    let dots = CIImage(color: CIColor(red: 4, green: 3, blue: 2)).cropped(to: CGRect(x: 600, y: 900, width: 3, height: 3))
+    let source = dots.composited(over: edge).composited(over: CIImage(color: .black)).cropped(to: extent)
+    let renderer = try FilmRenderer()
+    let context = CIContext(options: [.workingColorSpace: CGColorSpace(name: CGColorSpace.extendedLinearITUR_2020)!,
+                                      .workingFormat: CIFormat.RGBAf])
+    for settings in [HalationSettings(amount: 1, spillRadius: 0.35, tail: 0.35),
+                     HalationSettings(amount: 0.5, spillRadius: 1, tail: 1)] {
+        var recipe = FilmRecipe.builtIns.first { $0.id == "raw" }!
+        recipe.halation = settings
+        func pixels(realTime: Bool) throws -> [Float] {
+            var data = [Float](repeating: 0, count: width * height * 4)
+            context.render(try renderer.render(source, recipe: recipe, realTime: realTime), toBitmap: &data,
+                           rowBytes: width * 16, bounds: extent, format: .RGBAf, colorSpace: nil)
+            return data
+        }
+        let differences = zip(try pixels(realTime: true), try pixels(realTime: false)).map { abs($0 - $1) }
+        let mean = differences.reduce(0, +) / Float(differences.count)
+        #expect(differences.max()! < 0.05)
+        #expect(mean < 0.0001)
+    }
+}
