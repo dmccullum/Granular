@@ -7,11 +7,18 @@
 
 #import <Foundation/Foundation.h>
 #include <dlfcn.h>
+#include <os/log.h>
 #include <libgen.h>
 #include <math.h>
 #include <stdlib.h>
 #include <string>
 #include <vector>
+
+// `log stream --level debug --predicate 'subsystem == "com.danielmccullum.Granular.AdobeEffect"'`
+static os_log_t Log() {
+    static os_log_t log = os_log_create("com.danielmccullum.Granular.AdobeEffect", "effect");
+    return log;
+}
 
 static void *gEffect = nullptr;
 static std::string gRecipeChoices;
@@ -126,6 +133,7 @@ static GranularEffectSettings MakeSettings(const PF_InData *in_data, A_long reci
 // MARK: GPU
 
 static PF_Err GPUDeviceSetup(PF_InData *in_data, PF_OutData *out_data, PF_GPUDeviceSetupExtra *extra) {
+    os_log_debug(Log(), "gpu device setup framework %d", (int)extra->input->what_gpu);
     if (extra->input->what_gpu == PF_GPU_Framework_METAL && gEffect) {
         out_data->out_flags2 = PF_OutFlag2_SUPPORTS_GPU_RENDER_F32;
     }
@@ -140,9 +148,8 @@ static PF_Err PreRender(PF_InData *in_data, PF_OutData *out_data, PF_PreRenderEx
     PF_Err err = PF_Err_NONE;
     PF_RenderRequest request = extra->input->output_request;
     PF_CheckoutResult checkout;
-    if (extra->input->what_gpu == PF_GPU_Framework_METAL) {
-        extra->output->flags |= PF_RenderOutputFlag_GPU_RENDER_POSSIBLE;
-    }
+    // The host picks the GPU or the CPU afterward; GPUDeviceSetup only accepts Metal.
+    extra->output->flags |= PF_RenderOutputFlag_GPU_RENDER_POSSIBLE;
 
     PF_ParamDef values[GRANULAR_NUM_PARAMS];
     for (A_long i = GRANULAR_RECIPE; i < GRANULAR_NUM_PARAMS && !err; ++i) {
@@ -253,6 +260,9 @@ static PF_Err SmartRender(PF_InData *in_data, PF_OutData *out_data, PF_SmartRend
         AEFX_SuiteScoper<PF_WorldSuite2> worlds(in_data, kPFWorldSuite, kPFWorldSuiteVersion2, out_data);
         PF_PixelFormat format = PF_PixelFormat_INVALID;
         ERR(worlds->PF_GetPixelFormat(input, &format));
+        os_log_debug(Log(), "smart render gpu=%d format %{public}.4s %dx%d rowbytes %d -> %dx%d rowbytes %d", onGPU,
+                     (const char *)&format, (int)input->width, (int)input->height, (int)input->rowbytes,
+                     (int)output->width, (int)output->height, (int)output->rowbytes);
         @autoreleasepool {
             if (!err && onGPU) {
                 err = format == PF_PixelFormat_GPU_BGRA128
@@ -279,6 +289,8 @@ static PF_Err Render(PF_InData *in_data, PF_OutData *out_data, PF_ParamDef *para
     AEFX_SuiteScoper<PF_WorldSuite2> worlds(in_data, kPFWorldSuite, kPFWorldSuiteVersion2, out_data);
     PF_PixelFormat format = PF_PixelFormat_INVALID;
     ERR(worlds->PF_GetPixelFormat(output, &format));
+    os_log_debug(Log(), "render format %{public}.4s %dx%d rowbytes %d", (const char *)&format, (int)output->width,
+                 (int)output->height, (int)output->rowbytes);
     @autoreleasepool {
         ERR(RenderBitmap(format, &params[GRANULAR_INPUT]->u.ld, output, &settings));
     }
@@ -297,6 +309,7 @@ extern "C" DllExport PF_Err PluginDataEntryFunction2(PF_PluginDataPtr inPtr, PF_
 PF_Err EffectMain(PF_Cmd cmd, PF_InData *in_data, PF_OutData *out_data, PF_ParamDef *params[], PF_LayerDef *output,
                   void *extra) {
     PF_Err err = PF_Err_NONE;
+    os_log_debug(Log(), "cmd %d app %{public}.4s", (int)cmd, (const char *)&in_data->appl_id);
     try {
         switch (cmd) {
         case PF_Cmd_ABOUT: err = About(in_data, out_data); break;
@@ -317,5 +330,6 @@ PF_Err EffectMain(PF_Cmd cmd, PF_InData *in_data, PF_OutData *out_data, PF_Param
     } catch (...) {
         err = PF_Err_INTERNAL_STRUCT_DAMAGED;
     }
+    if (err) os_log_error(Log(), "cmd %d failed: %d", (int)cmd, (int)err);
     return err;
 }

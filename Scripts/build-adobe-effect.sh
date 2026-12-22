@@ -58,13 +58,15 @@ codesign --force --sign - --deep $PLUGIN
 echo $PLUGIN
 
 if [[ ${1:-} == --install ]]; then
-    if [[ -w $INSTALL_DIR ]] || mkdir -p $INSTALL_DIR 2>/dev/null; then
-        rm -rf "$INSTALL_DIR/Granular.plugin"
-        cp -R $PLUGIN "$INSTALL_DIR/"
+    TARGET="$INSTALL_DIR/Granular.plugin"
+    if [[ -w $TARGET ]]; then
+        # Owned by this user after the first install: update in place, no sudo.
+        rsync -a --delete $PLUGIN/ "$TARGET/"
     else
         sudo mkdir -p $INSTALL_DIR
-        sudo rm -rf "$INSTALL_DIR/Granular.plugin"
+        sudo rm -rf "$TARGET"
         sudo cp -R $PLUGIN "$INSTALL_DIR/"
+        sudo chown -R $(id -un) "$TARGET"
     fi
-    echo "Installed to $INSTALL_DIR/Granular.plugin"
+    echo "Installed to $TARGET"
 fi
